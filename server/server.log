@@ -1,0 +1,17 @@
+Connected to MongoDB.
+ANCLA API listening on port 4000.
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: POST /api/v1/auth/register
+(node:27624) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+BEFORE SESSION: POST /api/v1/auth/register
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: POST /api/v1/auth/login
+BEFORE SESSION: POST /api/v1/auth/login
+BEFORE SESSION: GET /api/v1/auth/me
+BEFORE SESSION: GET /api/v1/auth/me

@@ -1,0 +1,28 @@
+{
+  "name": "@ancla/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch-path=src src/server.js",
+    "start": "node src/server.js",
+    "create-admin": "node src/scripts/create-admin.js",
+    "seed:demo-accounting": "node src/scripts/seed-demo-accounting.js",
+    "backfill:paid-memberships": "node src/scripts/backfill-paid-memberships.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "connect-mongo": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "jose": "^6.3.1",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7"
+  }
+}
