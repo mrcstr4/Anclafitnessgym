@@ -50,16 +50,19 @@ To send public registration-verification emails, optionally configure `SMTP_HOST
 1. A visitor creates a member account, verifies their email using the one-time link, signs in, and browses active plans at `/plans`.
 2. A signed-in member sees their active, scheduled, expired, suspended, or cancelled membership periods that overlap this month and next month. Pending payment verification is shown separately as not active.
 3. The member requests a plan at `/subscribe/:planId`, selects an enabled payment method, and submits proof when required.
-4. An admin verifies the received payment at `/admin/payments`. Approval activates the subscription; early renewals extend from the existing expiry.
-5. Members can check subscription history at `/account/memberships`, update their display name at `/account/profile`, and scan/view QR codes and check-in history at `/account/attendance`.
+4. An admin reviews the received payment at `/admin/payments`. Approval activates the subscription; rejection records the reviewer and optional note.
+5. Members can check subscription history and rejected-payment status at `/account/memberships` or `/plans`, see in-app reminders during the final 7 Manila calendar days of an active membership, and print/save receipts for paid membership payments. Receipts are informational, not official tax receipts. Members can also update their display name at `/account/profile` and scan/view QR codes and check-in history at `/account/attendance`.
 
 ### Admin workflow
 
 - Manage plans, payment methods, subscriptions, payments, and QR attendance from the `/admin` pages.
+- At `/admin/subscriptions`, grant 1–365 bonus calendar days to a current or upcoming approved membership. A reason is required; the adjustment history records the administrator, date, and old/new expiry. Approved early renewals shift by the added days, and future renewals use the updated expiry.
 - Search existing members when recording walk-in sales; new members use public self-registration.
 - At `/admin/walk-in`, find an existing member by name or email to record a confirmed membership payment, or record a daily-pass sale. A daily-pass sale must be linked to a member account or have a manual walk-in name. One name is saved per sale; guest count can include multiple admissions.
 - Cash and Gcash are configured as active payment methods in the current development database. The walk-in page can add or enable Cash in another environment; other active payment methods are recorded as electronic collections.
 - The dedicated `/admin/analytics` page shows either clearly separated demo examples or operational results. In local development it defaults to demo; select “Actual accounting records” to see real records.
+- Admins manage announcements, promotions, and closure notices at `/admin/announcements`. Published notices appear on `/announcements` and in the home-page banner only during their configured display window. Drafts and archived notices remain private.
+- Announcement APIs: `GET /api/v1/announcements` is public and returns current published notices; `GET/POST /api/v1/admin/announcements` and `PATCH /api/v1/admin/announcements/:announcementId` require an admin session.
 
 ### Payment and accounting data flow
 
@@ -84,13 +87,14 @@ Plan prices are entered as PHP pesos in the admin form and stored as integer cen
 - Members start a request from a published plan at `/subscribe/:planId`.
 - Admins configure payment methods at `/admin/payment-methods`; only enabled methods are shown to members, and each method can require a transaction screenshot.
 - A request stores a server-created plan snapshot and remains pending until an admin reviews payment at `/admin/payments`.
-- Approval marks the payment paid and activates the subscription. Active renewals extend from the current expiry using Manila calendar dates; new or expired memberships start at approval time.
+- Approval marks the payment paid and activates the subscription. Active renewals extend from the current expiry using Manila calendar dates; new or expired memberships start at approval time. Rejection marks the request inactive and shows the rejection status and optional admin note to the member.
 - Members can view request and payment status at `/account/memberships`.
+- Members can open a printable informational receipt for each paid membership payment from their membership history. Expiry notices appear in-app on `/plans` and `/account/memberships`; scheduled email reminders are not configured.
 - Signed-in members see their own active, scheduled, expired, suspended, or cancelled membership periods for the current and next Manila month on `/plans`. Pending verification requests are shown separately and are clearly marked as not active; account data is never requested for visitors or admins.
-- Admins can view approved/current and historical subscription records at `/admin/subscriptions`; the pending-payment queue remains focused on items requiring review.
+- Admins can view approved/current and historical subscription records at `/admin/subscriptions`, and switch `/admin/payments` between pending and rejected records. Rejected records show the submitting member, reviewer, review time, and admin note.
 - Member subscription status refreshes on page focus, every 15 seconds while visible, and through a manual refresh button. Approved active and upcoming memberships display a prominent confirmation notice on the member history page.
 - APIs: `GET/POST /api/v1/subscriptions`, `GET /api/v1/subscriptions/mine`, `GET /api/v1/payment-methods`, `GET/POST /api/v1/admin/payment-methods`, `PATCH /api/v1/admin/payment-methods/:methodId`, `GET /api/v1/admin/payments`, `GET /api/v1/admin/payments/:paymentId/proof`, and `PATCH /api/v1/admin/payments/:paymentId/decision`.
-- Admin subscription list: `GET /api/v1/admin/subscriptions?status=active&page=1&limit=25`, with filters for scheduled, pending verification, expired, suspended, cancelled, and all.
+- Admin subscription list: `GET /api/v1/admin/subscriptions?status=active&page=1&limit=25`, with filters for scheduled, pending verification, expired, suspended, cancelled, and all. Grant bonus days with `POST /api/v1/admin/subscriptions/:subscriptionId/bonus-days` using `{ "days": 1, "reason": "..." }`.
 - Members can upload a JPEG, PNG, or WebP transaction screenshot (up to 5 MB); files are stored with the payment record in MongoDB and served only through an admin-protected route. Admins must verify payments outside the application before approving.
 
 ## QR attendance
@@ -196,7 +200,7 @@ The command refuses to run once an admin account exists. Remove the bootstrap cr
 
 ## Current milestone
 
-Implemented: React/Vite app shell, Express API, MongoDB connection, secure server-side sessions, member registration, login/logout, role-protected routes, controlled first-admin bootstrap, public membership plans and member-specific month status, admin plan and payment-method management, member subscription requests with protected proof-image upload and status refresh, admin manual-payment verification and walk-in membership sales, admin subscription history, two-way QR gym attendance, chart-of-account management with safe account deactivation, journal-entry foundations, balanced-entry posting, immutable monthly accounting periods, posted-entry reversals, categorized one-time and recurring expense drafts with private receipt uploads, owner capital and liability workflows, fixed-asset purchase-cost tracking without depreciation, one-time opening-balance drafts, a development-only demo ledger seed, confirmed membership and daily-pass revenue posting, named walk-in sales, ledger-backed financial and operational analytics (Manila-based period presets, equal-length prior-period comparisons, monthly membership trends, confirmed membership purchases by plan, subscription end-date analysis, and expense-account breakdowns), read-only ledger-based general ledger, trial balance, income statement, balance sheet, and cash-flow reports with CSV and Excel (.xlsx) exports plus print-to-PDF layouts, and analytics CSV exports compatible with Excel plus browser print layouts for saving as PDF.
+Implemented: React/Vite app shell, Express API, MongoDB connection, secure server-side sessions, member registration, login/logout, role-protected routes, controlled first-admin bootstrap, public membership plans and member-specific month status, admin plan and payment-method management, member subscription requests with protected proof-image upload and status refresh, admin manual-payment verification and walk-in membership sales, admin subscription history, two-way QR gym attendance, chart-of-account management with safe account deactivation, journal-entry foundations, balanced-entry posting, immutable monthly accounting periods, posted-entry reversals, categorized one-time and recurring expense drafts with private receipt uploads, owner capital and liability workflows, fixed-asset purchase-cost tracking without depreciation, one-time opening-balance drafts, a development-only demo ledger seed, confirmed membership and daily-pass revenue posting, named walk-in sales, ledger-backed financial and operational analytics (Manila-based period presets, equal-length prior-period comparisons, monthly membership trends, confirmed membership purchases by plan, subscription end-date analysis, and expense-account breakdowns), read-only ledger-based general ledger, trial balance, income statement, balance sheet, and cash-flow reports with CSV and Excel (.xlsx) exports plus print-to-PDF layouts, analytics CSV exports compatible with Excel plus browser print layouts for saving as PDF, and a public FAQ page covering registration, membership requests, payments, renewal, expiration, and gym check-in.
 
 Self-service profile settings update the signed-in user's display name and allow a password change after current-password verification. Public signups remain open, but newly registered accounts cannot log in until email verification succeeds. Admin invitation creation has been removed; previously issued links can still be accepted until expiry.
 
@@ -209,7 +213,7 @@ Follow this order so that new financial workflows build on reliable accounting r
 1. **Finish current feature checks:** verify member-specific plan status with a member session, test walk-in account lookup/name validation without creating fictitious operational sales, and test public registration/verification with a controlled inbox after SMTP setup.
 2. **Complete analytics and exports:** validate CSV, Excel workbook, and print-to-PDF outputs with realistic ledger data and larger reports.
 3. **Member/admin features:** add payment receipts and expiration notifications. (Verified email changes, password reset, and Google member sign-in are implemented as of 2026-12-21.)
-4. **Public site completion:** add About, Facilities, Contact, Location, FAQ, and announcement management using only gym details and media confirmed by the owner.
+4. **Public site completion:** FAQ, announcement management, and responsive route checks are implemented. Collect owner-approved About/location content.
 5. **Production readiness:** complete security, permission, accounting, responsive, backup/recovery, and deployment checks.
 
 Do not invent gym hours, contact details, mission statements, facilities, opening balances, or invested capital. Ask the owner for confirmed values where required. Payment gateways are not part of the initial manual-verification workflow.

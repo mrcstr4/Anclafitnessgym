@@ -15,6 +15,7 @@ import AdminSubscriptionsPage from "./features/memberships/AdminSubscriptionsPag
 import AdminWalkInPage from "./features/memberships/AdminWalkInPage.jsx";
 import AdminAccountingPage from "./features/analytics/AdminAccountingPage.jsx";
 import MyMembershipsPage from "./features/memberships/MyMembershipsPage.jsx";
+import MemberPaymentReceiptPage from "./features/memberships/MemberPaymentReceiptPage.jsx";
 import MembershipPlansPage from "./features/memberships/MembershipPlansPage.jsx";
 import SubscriptionRequestPage from "./features/memberships/SubscriptionRequestPage.jsx";
 import AdminPaymentMethodsPage from "./features/payments/AdminPaymentMethodsPage.jsx";
@@ -23,6 +24,8 @@ import FacilitiesPage from "./features/public/FacilitiesPage.jsx";
 import ContactPage from "./features/public/ContactPage.jsx";
 import ForgotPasswordPage from "./features/auth/ForgotPasswordPage.jsx";
 import FAQPage from "./features/public/FAQPage.jsx";
+import PublicAnnouncementsPage, { PublicAnnouncementBanner } from "./features/public/PublicAnnouncements.jsx";
+import AdminAnnouncementsPage from "./features/public/AdminAnnouncementsPage.jsx";
 
 
 const AdminAnalyticsPage = lazy(() => import("./features/analytics/AdminAnalyticsPage.jsx"));
@@ -57,6 +60,8 @@ function HomePage() {
         </nav>
       </header>
 
+      <PublicAnnouncementBanner />
+
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow"><span className="status-dot" /> SAN JUAN, MEXICO, PAMPANGA</p>
@@ -71,6 +76,7 @@ function HomePage() {
             <Link className="text-link" to="/plans">View membership plans <span aria-hidden="true">→</span></Link>
             <Link className="text-link" to="/facilities">Facilities <span aria-hidden="true">→</span></Link>
             <Link className="text-link" to="/faq">FAQ <span aria-hidden="true">→</span></Link>
+            <Link className="text-link" to="/announcements">Announcements <span aria-hidden="true">→</span></Link>
             <Link className="text-link" to="/contact">Contact <span aria-hidden="true">→</span></Link>
             <a className="text-link" href="https://www.facebook.com/profile.php?id=61591301382869" target="_blank" rel="noreferrer">
               Find us on Facebook <span aria-hidden="true">→</span>
@@ -176,6 +182,7 @@ function AdminPage() {
           <Link className="button button-quiet" to="/admin/reports">Accounting reports <span aria-hidden="true">→</span></Link>
           <Link className="button button-quiet" to="/admin/chart-of-accounts">Chart of accounts <span aria-hidden="true">→</span></Link>
           <Link className="button button-quiet" to="/admin/accounting">Accounting safeguards <span aria-hidden="true">→</span></Link>
+          <Link className="button button-quiet" to="/admin/announcements">Manage announcements <span aria-hidden="true">→</span></Link>
           <Link className="text-link" to="/plans">View public membership page <span aria-hidden="true">→</span></Link>
         </div>
         <Link className="text-link" to="/">Back to public site <span aria-hidden="true">→</span></Link>
@@ -202,10 +209,12 @@ export default function App() {
       <Route path="/facilities" element={<FacilitiesPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/faq" element={<FAQPage />} />
+      <Route path="/announcements" element={<PublicAnnouncementsPage />} />
       <Route path="/subscribe/:planId" element={<ProtectedPage role="member"><SubscriptionRequestPage /></ProtectedPage>} />
       <Route path="/account" element={<ProtectedPage><AccountPage /></ProtectedPage>} />
       <Route path="/account/profile" element={<ProtectedPage role="member"><ProfileSettingsPage /></ProtectedPage>} />
       <Route path="/account/memberships" element={<ProtectedPage role="member"><MyMembershipsPage /></ProtectedPage>} />
+      <Route path="/account/receipts/:paymentId" element={<ProtectedPage role="member"><MemberPaymentReceiptPage /></ProtectedPage>} />
       <Route path="/account/attendance" element={<ProtectedPage role="member"><MemberAttendancePage /></ProtectedPage>} />
       <Route path="/admin/memberships" element={<ProtectedPage role="admin"><AdminMembershipPlansPage /></ProtectedPage>} />
       <Route path="/admin/profile" element={<ProtectedPage role="admin"><ProfileSettingsPage /></ProtectedPage>} />
@@ -241,6 +250,7 @@ export default function App() {
         </Suspense>
       } />
       <Route path="/admin/accounting" element={<ProtectedPage role="admin"><AdminAccountingPage /></ProtectedPage>} />
+      <Route path="/admin/announcements" element={<ProtectedPage role="admin"><AdminAnnouncementsPage /></ProtectedPage>} />
       <Route path="/admin/*" element={<ProtectedPage role="admin"><AdminPage /></ProtectedPage>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

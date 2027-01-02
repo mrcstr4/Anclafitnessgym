@@ -6,7 +6,10 @@ import { User } from "../src/models/User.js";
 import { Subscription } from "../src/models/Subscription.js";
 import { Payment } from "../src/models/Payment.js";
 import { DailyPassSale } from "../src/models/DailyPassSale.js";
-import { memberSubscriptionRoutes } from "../src/modules/payments/payment.routes.js";
+import {
+  adminPaymentRoutes,
+  memberSubscriptionRoutes
+} from "../src/modules/payments/payment.routes.js";
 import dailyPassRoutes from "../src/modules/payments/dailyPass.routes.js";
 import { createAdminMemberRoutes } from "../src/modules/memberships/member.admin.routes.js";
 
@@ -37,6 +40,7 @@ async function startAccessTestServer() {
     next();
   });
   app.use("/subscriptions", memberSubscriptionRoutes);
+  app.use("/admin/payments", adminPaymentRoutes);
   app.use("/admin/daily-passes", dailyPassRoutes);
   app.use("/admin/members", createAdminMemberRoutes());
   const server = app.listen(0, "127.0.0.1");
@@ -103,6 +107,118 @@ test("member subscription history is member-only and scoped to the signed-in mem
     assert.equal(paymentFilter.memberId.toString(), server.member._id.toString());
   } finally {
     Subscription.find = originalSubscriptionFind;
+    Payment.find = originalPaymentFind;
+    await server.cleanup();
+  }
+});
+
+test("member payment history exposes rejected status and the administrator note", async () => {
+  const server = await startAccessTestServer();
+  const originalSubscriptionFind = Subscription.find;
+  const originalPaymentFind = Payment.find;
+  const rejectedAt = new Date("2027-01-02T10:00:00.000Z");
+  const rejectedPayment = {
+    _id: new mongoose.Types.ObjectId(),
+    subscriptionId: new mongoose.Types.ObjectId(),
+    amountCents: 50000,
+    paymentMethodName: "Cash",
+    transactionReference: null,
+    status: "rejected",
+    verifiedAt: rejectedAt,
+    verificationNote: "Please submit a clearer receipt.",
+    createdAt: new Date("2027-01-02T09:00:00.000Z")
+  };
+  try {
+    Subscription.find = () => ({
+      sort: () => ({
+        lean: async () => []
+      })
+    });
+    Payment.find = () => ({
+      select: () => ({
+        sort: () => ({
+          lean: async () => [rejectedPayment]
+        })
+      })
+    });
+
+    const response = await fetch(`${server.url}/subscriptions/mine`, {
+      headers: { "x-test-user": server.member._id.toString() }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.payments[0].status, "rejected");
+    assert.equal(result.payments[0].verificationNote, "Please submit a clearer receipt.");
+    assert.equal(result.payments[0].verifiedAt, rejectedAt.toISOString());
+  } finally {
+    Subscription.find = originalSubscriptionFind;
+    Payment.find = originalPaymentFind;
+    await server.cleanup();
+  }
+});
+
+test("admin can review rejected payments with member and reviewer details", async () => {
+  const server = await startAccessTestServer();
+  const originalPaymentFind = Payment.find;
+  const reviewerId = new mongoose.Types.ObjectId();
+  const memberId = new mongoose.Types.ObjectId();
+  const subscriptionId = new mongoose.Types.ObjectId();
+  const rejectedAt = new Date("2027-01-02T10:00:00.000Z");
+  const rejectedPayment = {
+    _id: new mongoose.Types.ObjectId(),
+    subscriptionId: {
+      _id: subscriptionId,
+      planSnapshot: { name: "Monthly", type: "monthly", durationCount: 1, priceCents: 50000 }
+    },
+    memberId: { _id: memberId, fullName: "Test Member", email: "member@example.test" },
+    verifiedBy: { _id: reviewerId, fullName: "Review Admin" },
+    amountCents: 50000,
+    paymentMethodName: "Gcash",
+    transactionReference: "TX-123",
+    status: "rejected",
+    verifiedAt: rejectedAt,
+    verificationNote: "Payment amount does not match.",
+    createdAt: new Date("2027-01-02T09:00:00.000Z")
+  };
+  let filter = null;
+  let sort = null;
+  const populatedPaths = [];
+  try {
+    Payment.find = (paymentFilter) => {
+      filter = paymentFilter;
+      const query = {
+        select() {
+          return this;
+        },
+        sort(sortValue) {
+          sort = sortValue;
+          return this;
+        },
+        populate(path) {
+          populatedPaths.push(path);
+          return this;
+        },
+        lean: async () => [rejectedPayment]
+      };
+      return query;
+    };
+
+    const response = await fetch(`${server.url}/admin/payments?status=rejected`, {
+      headers: { "x-test-user": server.admin._id.toString() }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(filter.status, "rejected");
+    assert.deepEqual(sort, { verifiedAt: -1, createdAt: -1 });
+    assert.ok(populatedPaths.includes("verifiedBy"));
+    assert.equal(result.payments[0].member.fullName, "Test Member");
+    assert.deepEqual(result.payments[0].reviewedBy, {
+      id: reviewerId.toString(),
+      fullName: "Review Admin"
+    });
+    assert.equal(result.payments[0].verificationNote, "Payment amount does not match.");
+    assert.equal(result.payments[0].verifiedAt, rejectedAt.toISOString());
+  } finally {
     Payment.find = originalPaymentFind;
     await server.cleanup();
   }

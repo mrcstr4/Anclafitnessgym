@@ -20,11 +20,13 @@ import { createEmailService } from "./modules/auth/email.service.js";
 import dailyPassRoutes from "./modules/payments/dailyPass.routes.js";
 import { memberSubscriptionRoutes, adminPaymentRoutes } from "./modules/payments/payment.routes.js";
 import { memberPaymentMethodRoutes, adminPaymentMethodRoutes } from "./modules/payments/paymentMethod.routes.js";
+import { createAnnouncementRoutes } from "./modules/announcements/announcements.routes.js";
 
 export function createApp(config) {
   const app = express();
   const emailService = createEmailService(config.email, undefined, config.dnsServers);
   const attendanceRoutes = createAttendanceRoutes(config.sessionSecret);
+  const announcementRoutes = createAnnouncementRoutes();
   const cookieOptions = {
     httpOnly: true,
     secure: config.nodeEnv === "production",
@@ -118,6 +120,8 @@ export function createApp(config) {
           emailService
         }));
   app.use("/api/v1/membership-plans", publicMembershipPlanRoutes);
+  app.use("/api/v1/announcements", announcementRoutes.publicRouter);
+  app.use("/api/v1/admin/announcements", announcementRoutes.adminRouter);
   app.use("/api/v1/admin/membership-plans", adminMembershipPlanRoutes);
   app.use("/api/v1/admin/subscriptions", adminSubscriptionRoutes);
   app.use("/api/v1/admin/members", createAdminMemberRoutes());

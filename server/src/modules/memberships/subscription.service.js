@@ -1,6 +1,7 @@
 import { MembershipPlan } from "../../models/MembershipPlan.js";
 import { Payment } from "../../models/Payment.js";
 import { PaymentMethod } from "../../models/PaymentMethod.js";
+import { MembershipAdjustment } from "../../models/MembershipAdjustment.js";
 import { Subscription } from "../../models/Subscription.js";
 import { User } from "../../models/User.js";
 import { postOperationalRevenue } from "../accounting/revenuePosting.service.js";
@@ -126,6 +127,116 @@ export class MembershipPurchaseError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+export class MembershipAdjustmentError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function grantMembershipBonusDays({
+  subscriptionId,
+  adminId,
+  days,
+  reason,
+  now = new Date()
+}) {
+  if (!Number.isSafeInteger(days) || days < 1 || days > 365) {
+    throw new MembershipAdjustmentError(400, "INVALID_BONUS_DAYS", "Bonus days must be a whole number between 1 and 365.");
+  }
+
+  const normalizedReason = typeof reason === "string" ? reason.trim() : "";
+  if (!normalizedReason || normalizedReason.length > 500) {
+    throw new MembershipAdjustmentError(400, "INVALID_BONUS_REASON", "A reason of 1 to 500 characters is required.");
+  }
+
+  const session = await Subscription.startSession();
+  let result;
+
+  try {
+    await session.withTransaction(async () => {
+      const subscription = await Subscription.findById(subscriptionId).session(session);
+      if (!subscription) {
+        throw new MembershipAdjustmentError(404, "SUBSCRIPTION_NOT_FOUND", "Membership not found.");
+      }
+
+      if (
+        subscription.status !== "active" ||
+        !subscription.startsAt ||
+        !subscription.expiresAt ||
+        new Date(subscription.expiresAt) <= now
+      ) {
+        throw new MembershipAdjustmentError(409, "SUBSCRIPTION_NOT_ELIGIBLE", "Bonus days can only be granted to a current or upcoming approved membership.");
+      }
+
+      const previousExpiresAt = new Date(subscription.expiresAt);
+      const adjustedExpiresAt = addMembershipDuration(previousExpiresAt, {
+        type: "daily",
+        durationCount: days
+      });
+
+      subscription.expiresAt = adjustedExpiresAt;
+      await subscription.save({ session });
+
+      let shiftedRenewals = 0;
+      const renewalQueue = [subscription];
+      const visitedIds = new Set([String(subscription._id)]);
+
+      while (renewalQueue.length > 0) {
+        const parent = renewalQueue.shift();
+        const renewals = await Subscription.find({
+          renewalOf: parent._id,
+          status: "active"
+        }).sort({ startsAt: 1 }).session(session);
+
+        for (const renewal of renewals) {
+          const renewalId = String(renewal._id);
+          if (visitedIds.has(renewalId)) {
+            throw new MembershipAdjustmentError(409, "RENEWAL_CYCLE", "A renewal cycle was detected; no changes were saved.");
+          }
+          if (visitedIds.size >= 100) {
+            throw new MembershipAdjustmentError(409, "RENEWAL_CHAIN_TOO_LONG", "The linked renewal chain is too long to adjust safely.");
+          }
+          visitedIds.add(renewalId);
+
+          if (!renewal.startsAt || !renewal.expiresAt) {
+            throw new MembershipAdjustmentError(409, "RENEWAL_DATES_MISSING", "A linked renewal is missing membership dates; no changes were saved.");
+          }
+
+          renewal.startsAt = addMembershipDuration(new Date(renewal.startsAt), {
+            type: "daily",
+            durationCount: days
+          });
+          renewal.expiresAt = addMembershipDuration(new Date(renewal.expiresAt), {
+            type: "daily",
+            durationCount: days
+          });
+          await renewal.save({ session });
+          shiftedRenewals += 1;
+          renewalQueue.push(renewal);
+        }
+      }
+
+      const [adjustment] = await MembershipAdjustment.create([{
+        subscriptionId: subscription._id,
+        memberId: subscription.memberId,
+        adminId,
+        days,
+        reason: normalizedReason,
+        previousExpiresAt,
+        adjustedExpiresAt
+      }], { session });
+
+      result = { subscription, adjustment, shiftedRenewals };
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return result;
 }
 
 export async function createMembershipPurchase({ memberId, planId, paymentMethodId, proofImage }) {

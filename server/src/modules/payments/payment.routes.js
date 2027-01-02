@@ -137,9 +137,12 @@ adminRouter.get("/", async (req, res, next) => {
     }
     const payments = await Payment.find(filter)
       .select("-proofImage.data")
-      .sort({ createdAt: 1 })
+      .sort(filter.status === "pending_verification"
+        ? { createdAt: 1 }
+        : { verifiedAt: -1, createdAt: -1 })
       .populate("memberId", "fullName email")
       .populate("subscriptionId")
+      .populate("verifiedBy", "fullName")
       .lean();
     return res.json({
       payments: payments.map((payment) => ({
@@ -147,7 +150,13 @@ adminRouter.get("/", async (req, res, next) => {
         member: payment.memberId
           ? { id: payment.memberId._id.toString(), fullName: payment.memberId.fullName, email: payment.memberId.email }
           : null,
-        plan: payment.subscriptionId?.planSnapshot || null
+        plan: payment.subscriptionId?.planSnapshot || null,
+        reviewedBy: payment.verifiedBy?.fullName
+          ? {
+            id: payment.verifiedBy._id.toString(),
+            fullName: payment.verifiedBy.fullName
+          }
+          : null
       }))
     });
   } catch (error) {

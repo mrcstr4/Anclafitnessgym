@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { getAdminSubscriptions } from "./membershipPlansApi.js";
+import { getAdminSubscriptions, grantSubscriptionBonusDays } from "./membershipPlansApi.js";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -23,12 +23,16 @@ function durationLabel(plan) {
 }
 
 export default function AdminSubscriptionsPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [status, setStatus] = useState("active");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState({ subscriptions: [], pagination: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bonusDaysFor, setBonusDaysFor] = useState("");
+  const [bonusSaving, setBonusSaving] = useState(false);
+  const [bonusNotice, setBonusNotice] = useState("");
+  const [bonusError, setBonusError] = useState("");
 
   const loadSubscriptions = useCallback(async () => {
     setError("");
@@ -52,6 +56,46 @@ export default function AdminSubscriptionsPage() {
     setStatus(event.target.value);
   }
 
+  async function submitBonusDays(event, subscription) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const days = Number(formData.get("days"));
+    const reason = String(formData.get("reason") || "");
+    setBonusSaving(true);
+    setBonusError("");
+    setBonusNotice("");
+
+    try {
+      const result = await grantSubscriptionBonusDays(subscription.id, { days, reason });
+      setResult((current) => ({
+        ...current,
+        subscriptions: current.subscriptions.map((item) =>
+          item.id === subscription.id
+            ? {
+              ...item,
+              expiresAt: result.subscription.expiresAt,
+              bonusAdjustments: [
+                { ...result.adjustment, adminName: user.fullName },
+                ...(item.bonusAdjustments || [])
+              ]
+            }
+            : item
+        )
+      }));
+      setBonusNotice(
+        `${days} bonus ${days === 1 ? "day" : "days"} added to ${subscription.member?.fullName || "the membership"}.` +
+        (result.shiftedRenewals > 0
+          ? ` Shifted ${result.shiftedRenewals} approved early ${result.shiftedRenewals === 1 ? "renewal" : "renewals"}.`
+          : "")
+      );
+      setBonusDaysFor("");
+    } catch (requestError) {
+      setBonusError(requestError.message);
+    } finally {
+      setBonusSaving(false);
+    }
+  }
+
   return (
     <main className="admin-plans-shell">
       <header className="site-header">
@@ -67,6 +111,8 @@ export default function AdminSubscriptionsPage() {
         <h1>Member subscriptions</h1>
         <p className="plans-intro">Review approved, pending, expired, and other membership subscriptions. Counts distinguish subscription records from unique members.</p>
         {error && <p className="plans-error" role="alert">{error}</p>}
+        {bonusNotice && <p className="plans-notice" role="status">{bonusNotice}</p>}
+        {bonusError && <p className="plans-error" role="alert">{bonusError}</p>}
         <section className="plan-list" aria-label="Member subscriptions">
           <div className="subscription-list-toolbar">
             <div>
@@ -111,6 +157,58 @@ export default function AdminSubscriptionsPage() {
                       </p>
                     )}
                     {subscription.payment?.hasProofImage && <p>Transaction screenshot submitted</p>}
+                    {["active", "scheduled"].includes(subscription.status) && (
+                      <div className="bonus-days-controls">
+                        {bonusDaysFor !== subscription.id ? (
+                          <button
+                            className="text-button"
+                            onClick={() => {
+                              setBonusError("");
+                              setBonusNotice("");
+                              setBonusDaysFor(subscription.id);
+                            }}
+                            type="button"
+                          >
+                            Grant bonus days
+                          </button>
+                        ) : (
+                          <form className="bonus-days-form" onSubmit={(event) => submitBonusDays(event, subscription)}>
+                            <label>
+                              Additional days
+                              <input name="days" type="number" min="1" max="365" step="1" required />
+                            </label>
+                            <label>
+                              Reason (required)
+                              <textarea name="reason" maxLength="500" required rows="2" />
+                            </label>
+                            <div className="form-actions">
+                              <button className="button button-accent" disabled={bonusSaving} type="submit">
+                                {bonusSaving ? "Applying…" : "Apply bonus days"}
+                              </button>
+                              <button
+                                className="button button-quiet"
+                                disabled={bonusSaving}
+                                onClick={() => setBonusDaysFor("")}
+                                type="button"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                    {subscription.bonusAdjustments?.length > 0 && (
+                      <div className="bonus-days-history" aria-label="Bonus-day adjustment history">
+                        <strong>Bonus-day history</strong>
+                        {subscription.bonusAdjustments.map((adjustment) => (
+                          <p key={adjustment.id}>
+                            {adjustment.days} {adjustment.days === 1 ? "day" : "days"} · {dateFormatter.format(new Date(adjustment.createdAt))} · {adjustment.adminName}
+                            <span>{adjustment.reason}</span>
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}

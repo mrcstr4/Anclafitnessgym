@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { getMySubscriptions, getPublicMembershipPlans } from "./membershipPlansApi.js";
+import MembershipExpiryNotices from "./MembershipExpiryNotices.jsx";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -59,6 +60,7 @@ export default function MembershipPlansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [memberSubscriptions, setMemberSubscriptions] = useState([]);
+  const [memberPayments, setMemberPayments] = useState([]);
   const [membershipLoading, setMembershipLoading] = useState(false);
   const [membershipError, setMembershipError] = useState("");
 
@@ -89,7 +91,10 @@ export default function MembershipPlansPage() {
       setMembershipError("");
       try {
         const result = await getMySubscriptions();
-        if (active) setMemberSubscriptions(result.subscriptions);
+        if (active) {
+          setMemberSubscriptions(result.subscriptions);
+          setMemberPayments(result.payments);
+        }
       } catch (requestError) {
         if (active) setMembershipError(requestError.message);
       } finally {
@@ -112,10 +117,18 @@ export default function MembershipPlansPage() {
     };
   }, [authLoading, user?.role]);
 
+  const rejectedPayments = new Map(memberPayments
+    .filter((payment) => payment.status === "rejected")
+    .map((payment) => [payment.subscriptionId, payment]));
+  const rejectedSubscriptions = memberSubscriptions.filter((subscription) =>
+    rejectedPayments.has(subscription.id)
+  );
   const membershipMonths = [getManilaMonthWindow(0), getManilaMonthWindow(1)].map((month) => ({
     ...month,
     subscriptions: memberSubscriptions.filter((subscription) =>
-      subscription.status !== "pending_verification" && overlapsMonth(subscription, month)
+      subscription.status !== "pending_verification" &&
+      !rejectedPayments.has(subscription.id) &&
+      overlapsMonth(subscription, month)
     ).sort((left, right) => new Date(left.startsAt) - new Date(right.startsAt))
   }));
   const pendingSubscriptions = memberSubscriptions.filter((subscription) =>
@@ -155,7 +168,10 @@ export default function MembershipPlansPage() {
                     setMembershipError("");
                     setMembershipLoading(true);
                     getMySubscriptions()
-                      .then((result) => setMemberSubscriptions(result.subscriptions))
+                      .then((result) => {
+                        setMemberSubscriptions(result.subscriptions);
+                        setMemberPayments(result.payments);
+                      })
                       .catch((requestError) => setMembershipError(requestError.message))
                       .finally(() => setMembershipLoading(false));
                   }} type="button">Refresh status</button>
@@ -165,6 +181,29 @@ export default function MembershipPlansPage() {
               {membershipError && <p className="plans-error" role="alert">{membershipError}</p>}
               {!membershipLoading && !membershipError && (
                 <>
+                  <MembershipExpiryNotices subscriptions={memberSubscriptions} />
+                  {rejectedSubscriptions.length > 0 && (
+                    <div className="member-payment-rejections" aria-label="Rejected payment requests">
+                      {rejectedSubscriptions.map((subscription) => {
+                        const payment = rejectedPayments.get(subscription.id);
+                        return (
+                          <article className="member-payment-rejection" key={subscription.id} role="status">
+                            <div className="plan-title-row">
+                              <strong>{subscription.plan.name}</strong>
+                              <span className="plan-status status-rejected">Payment rejected</span>
+                            </div>
+                            <p>This membership request is not active.</p>
+                            <p>
+                              {payment.verificationNote
+                                ? `Admin note: ${payment.verificationNote}`
+                                : "The gym could not verify this payment. Contact the gym if you need help."}
+                            </p>
+                            <Link className="text-link" to="/contact">Contact the gym <span aria-hidden="true">→</span></Link>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
                   {pendingSubscriptions.length > 0 && (
                     <p className="plans-message membership-pending">
                       Awaiting payment verification: {pendingSubscriptions.map((subscription) => subscription.plan.name).join(", ")}. This request is not active yet.

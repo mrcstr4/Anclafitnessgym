@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { decidePayment, getPendingPayments } from "../memberships/membershipPlansApi.js";
+import { decidePayment, getAdminPayments } from "../memberships/membershipPlansApi.js";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -10,6 +10,7 @@ const currency = new Intl.NumberFormat("en-PH", {
 
 export default function AdminPaymentsPage() {
   const { logout } = useAuth();
+  const [status, setStatus] = useState("pending_verification");
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -19,14 +20,14 @@ export default function AdminPaymentsPage() {
   const loadPayments = useCallback(async () => {
     setError("");
     try {
-      const result = await getPendingPayments();
+      const result = await getAdminPayments(status);
       setPayments(result.payments);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     loadPayments();
@@ -52,6 +53,12 @@ export default function AdminPaymentsPage() {
     }
   }
 
+  function changeStatus(event) {
+    setPayments([]);
+    setLoading(true);
+    setStatus(event.target.value);
+  }
+
   return (
     <main className="admin-plans-shell">
       <header className="site-header">
@@ -66,24 +73,36 @@ export default function AdminPaymentsPage() {
       </header>
       <section className="admin-plans-content">
         <p className="eyebrow">ADMIN · PAYMENT REVIEW</p>
-        <h1>Pending payments</h1>
-        <p className="plans-intro">Verify the payment outside the app before approving. Approval activates the member’s subscription.</p>
+        <h1>Payment review</h1>
+        <p className="plans-intro">Review submitted payments and view past rejections. Verify the payment outside the app before approving.</p>
         {error && <p className="plans-error" role="alert">{error}</p>}
         {notice && <p className="plans-notice" role="status">{notice}</p>}
-        <section className="plan-list" aria-label="Payments awaiting verification">
-          <div className="section-heading">
-            <h2>Awaiting review</h2>
+        <section className="plan-list" aria-label={status === "rejected" ? "Rejected payments" : "Payments awaiting verification"}>
+          <div className="subscription-list-toolbar">
+            <div>
+              <label className="filter-label" htmlFor="payment-status">Show</label>
+              <select id="payment-status" onChange={changeStatus} value={status}>
+                <option value="pending_verification">Pending review</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
             <button className="text-button" onClick={loadPayments} type="button">Refresh</button>
           </div>
           {loading && <p className="plans-message" role="status">Loading payments…</p>}
-          {!loading && payments.length === 0 && <p className="plans-message">No payments are waiting for review.</p>}
+          {!loading && payments.length === 0 && (
+            <p className="plans-message">
+              {status === "rejected" ? "No rejected payments to review." : "No payments are waiting for review."}
+            </p>
+          )}
           <div className="admin-plan-items">
             {payments.map((payment) => (
               <article className="admin-plan-item" key={payment.id}>
                 <div className="admin-plan-info">
                   <div className="plan-title-row">
                     <h3>{payment.member?.fullName || "Member account unavailable"}</h3>
-                    <span className="plan-status">pending</span>
+                    <span className={`plan-status status-${payment.status}`}>
+                      {payment.status === "pending_verification" ? "pending review" : payment.status}
+                    </span>
                   </div>
                   <p>{payment.member?.email || ""}</p>
                   <strong>{payment.plan?.name} · {currency.format(payment.amountCents / 100)}</strong>
@@ -102,15 +121,26 @@ export default function AdminPaymentsPage() {
                     </div>
                   )}
                   <p>Submitted: {new Date(payment.createdAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
+                  {payment.status === "rejected" && (
+                    <>
+                      {payment.verifiedAt && (
+                        <p className="payment-review-meta">Rejected: {new Date(payment.verifiedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
+                      )}
+                      <p className="payment-review-meta">Rejected by: {payment.reviewedBy?.fullName || "Administrator unavailable"}</p>
+                      {payment.verificationNote && <p className="payment-review-meta">Admin note: {payment.verificationNote}</p>}
+                    </>
+                  )}
                 </div>
-                <div className="plan-item-actions">
-                  <button className="button button-accent" disabled={busyId === payment.id} onClick={() => review(payment, "approve")} type="button">
-                    {busyId === payment.id ? "Saving…" : "Verify payment"}
-                  </button>
-                  <button className="text-button" disabled={busyId === payment.id} onClick={() => review(payment, "reject")} type="button">
-                    Reject
-                  </button>
-                </div>
+                {payment.status === "pending_verification" && (
+                  <div className="plan-item-actions">
+                    <button className="button button-accent" disabled={busyId === payment.id} onClick={() => review(payment, "approve")} type="button">
+                      {busyId === payment.id ? "Saving…" : "Verify payment"}
+                    </button>
+                    <button className="text-button" disabled={busyId === payment.id} onClick={() => review(payment, "reject")} type="button">
+                      Reject
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getMySubscriptions } from "./membershipPlansApi.js";
+import MembershipExpiryNotices from "./MembershipExpiryNotices.jsx";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -111,6 +112,7 @@ export default function MyMembershipsPage() {
             </span>
           </div>
         )}
+        {!loading && !error && <MembershipExpiryNotices subscriptions={subscriptions} />}
         {!loading && (
           <button className="text-button refresh-memberships" disabled={refreshing} onClick={() => loadSubscriptions()} type="button">
             {refreshing ? "Refreshing…" : "Refresh status"}
@@ -140,12 +142,34 @@ export default function MyMembershipsPage() {
                   {subscription.startsAt && <p>Starts: {dateFormatter.format(new Date(subscription.startsAt))}</p>}
                   {subscription.expiresAt && <p>Expires: {dateFormatter.format(new Date(subscription.expiresAt))}</p>}
                   {payment && (
-                    <div className="payment-history-detail">
-                      <span>Payment: {formatStatus(payment.status)} · {payment.paymentMethodName}</span>
-                      {payment.transactionReference && <span>Reference: {payment.transactionReference}</span>}
-                      {payment.hasProofImage && <span>Transaction screenshot submitted</span>}
-                      {payment.verificationNote && <span>Admin note: {payment.verificationNote}</span>}
-                    </div>
+                    <>
+                      <div className="payment-history-detail">
+                        <span className={payment.status === "rejected" ? "payment-rejected-label" : ""}>
+                          Payment: {formatStatus(payment.status)} · {payment.paymentMethodName}
+                        </span>
+                        {payment.transactionReference && <span>Reference: {payment.transactionReference}</span>}
+                        {payment.hasProofImage && <span>Transaction screenshot submitted</span>}
+                        {payment.verificationNote && payment.status !== "rejected" && (
+                          <span>Admin note: {payment.verificationNote}</span>
+                        )}
+                      </div>
+                      {payment.status === "rejected" && (
+                        <div className="payment-rejection-notice" role="status">
+                          <strong>Payment rejected</strong>
+                          <p>
+                            {payment.verificationNote
+                              ? `Admin note: ${payment.verificationNote}`
+                              : "The gym could not verify this payment. Contact the gym if you need help."}
+                          </p>
+                          <Link className="text-link" to="/contact">Contact the gym <span aria-hidden="true">→</span></Link>
+                        </div>
+                      )}
+                      {payment.status === "paid" && (
+                        <Link className="text-link payment-receipt-link" to={`/account/receipts/${encodeURIComponent(payment.id)}`}>
+                          View payment receipt <span aria-hidden="true">→</span>
+                        </Link>
+                      )}
+                    </>
                   )}
                 </article>
               );

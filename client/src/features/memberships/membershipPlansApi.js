@@ -76,13 +76,25 @@ export function updatePaymentMethod(methodId, changes) {
   });
 }
 
+export function getAdminPayments(status) {
+  const query = new URLSearchParams({ status });
+  return request(`/admin/payments?${query}`);
+}
+
 export function getPendingPayments() {
-  return request("/admin/payments?status=pending_verification");
+  return getAdminPayments("pending_verification");
 }
 
 export function getAdminSubscriptions({ status, page = 1, limit = 25 }) {
   const query = new URLSearchParams({ status, page: String(page), limit: String(limit) });
   return request(`/admin/subscriptions?${query}`);
+}
+
+export function grantSubscriptionBonusDays(subscriptionId, { days, reason }) {
+  return request(`/admin/subscriptions/${encodeURIComponent(subscriptionId)}/bonus-days`, {
+    method: "POST",
+    body: JSON.stringify({ days, reason })
+  });
 }
 
 export function decidePayment(paymentId, decision, note = "") {

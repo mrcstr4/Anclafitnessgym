@@ -245,6 +245,17 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
 .admin-plan-items { display: grid; gap: 11px; }
 .admin-plan-item { padding: 17px; display: flex; justify-content: space-between; gap: 14px; border: 1px solid var(--line); background: #171a20; }
 .admin-plan-info { min-width: 0; }
+.bonus-days-controls { margin-top: 16px; }
+.bonus-days-form { max-width: 420px; margin-top: 12px; padding: 16px; display: grid; gap: 12px; border: 1px solid var(--line); background: #14171c; }
+.bonus-days-form label { display: grid; gap: 7px; color: #dedfe1; font-size: 12px; font-weight: 600; }
+.bonus-days-form input, .bonus-days-form textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid rgba(245,245,245,.16); border-radius: 2px; background: #111318; color: #f5f5f5; }
+.bonus-days-form textarea { resize: vertical; }
+.bonus-days-form input:focus, .bonus-days-form textarea:focus { border-color: var(--lime); outline: none; }
+.bonus-days-form .form-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+.bonus-days-history { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bonus-days-history > strong { color: #dedfe1; font-size: 12px; }
+.bonus-days-history p { margin: 8px 0 0; display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+.bonus-days-history p span { color: #c3c4c7; overflow-wrap: anywhere; }
 .plan-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .plan-title-row h3 { margin: 0; font-size: 16px; }
 .admin-plan-info > p { margin: 8px 0; color: var(--muted); font-size: 12px; text-transform: capitalize; }
@@ -255,6 +266,7 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
 .status-pending_verification { border-color: rgba(230,194,105,.45); color: #e6c269; }
 .status-scheduled { border-color: rgba(166,243,92,.35); color: #c3ec9f; }
 .status-cancelled, .status-expired, .status-suspended { border-color: rgba(255,154,145,.35); color: #ff9a91; }
+.status-rejected, .payment-rejected-label { border-color: rgba(255,154,145,.45); color: #ff9a91; }
 .plan-item-actions { display: flex; align-items: flex-start; gap: 12px; }
 .admin-greeting { margin: 25px 0 0; color: var(--muted); font-size: 12px; }
 .plan-editor .checkbox-label { grid-template-columns: 18px 1fr; align-items: center; gap: 10px; }
@@ -383,13 +395,36 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
 .reports-status-error { color: #ff9288; }
 .member-subscriptions { width: min(100% - 48px, 960px); margin: auto; padding: 72px 0; }
 .member-subscriptions > h1 { margin-bottom: 24px; font-size: clamp(38px, 6vw, 58px); }
+.membership-expiry-notices { display: grid; gap: 9px; margin: 0 0 18px; }
+.membership-expiry-notice { padding: 15px 17px; display: grid; gap: 5px; border: 1px solid rgba(230,194,105,.35); border-left: 3px solid #e6c269; background: rgba(230,194,105,.06); color: #e6c269; font-size: 13px; line-height: 1.6; }
+.membership-expiry-notice span { color: #d3d4d7; }
 .member-subscription-list { display: grid; gap: 14px; }
 .member-subscription-card { padding: 22px; border: 1px solid var(--line); background: var(--surface); }
 .member-subscription-card h2 { font-size: 21px; }
 .member-subscription-card > p:not(.plan-duration) { margin: 8px 0; color: var(--muted); font-size: 12px; }
 .member-subscription-price { display: block; margin-top: 13px; color: var(--lime); }
 .payment-history-detail { display: grid; gap: 5px; margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.payment-rejected-label { font-weight: 700; }
+.member-payment-rejections { display: grid; gap: 10px; margin-bottom: 18px; }
+.member-payment-rejection, .payment-rejection-notice { display: grid; gap: 8px; padding: 16px; border: 1px solid rgba(255,154,145,.28); border-left: 3px solid #ff9a91; background: #171a20; }
+.member-payment-rejection p, .payment-rejection-notice p { margin: 0; color: #c3c4c7; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.payment-rejection-notice { margin-top: 14px; }
+.payment-rejection-notice > strong { color: #ff9a91; font-size: 13px; }
+.payment-review-meta { text-transform: none !important; overflow-wrap: anywhere; }
 .refresh-memberships { margin: 0 0 16px; }
+.payment-receipt-link { display: inline-block; margin-top: 13px; }
+.receipt-content { width: min(100% - 48px, 760px); margin: auto; padding: 55px 0; }
+.receipt-document { padding: 34px; border: 1px solid var(--line); background: var(--surface); }
+.receipt-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.receipt-heading .eyebrow { margin-bottom: 10px; }
+.receipt-heading h1 { font-size: clamp(32px, 5vw, 44px); }
+.receipt-heading p:not(.eyebrow) { margin: 9px 0 0; color: var(--muted); font-size: 12px; }
+.receipt-details { margin: 20px 0; }
+.receipt-details > div { padding: 12px 0; display: grid; grid-template-columns: minmax(140px, .7fr) 1.3fr; gap: 15px; border-bottom: 1px solid var(--line); }
+.receipt-details dt { color: var(--muted); font-size: 12px; }
+.receipt-details dd { margin: 0; color: #f5f5f5; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.receipt-disclaimer { margin: 20px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.receipt-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .subscription-list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .subscription-list-toolbar > div { display: flex; align-items: center; gap: 10px; }
 .filter-label { color: var(--muted); font-size: 12px; }
@@ -397,12 +432,58 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
 .subscription-count { margin: 17px 0; color: var(--muted); font-size: 12px; }
 .pagination-controls { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 16px; color: var(--muted); font-size: 12px; }
 .pagination-controls button:disabled { opacity: .4; cursor: not-allowed; }
+.faq-card { max-width: 800px; }
+.faq-card > h1 { max-width: 620px; }
+.faq-intro { margin: 14px 0 34px !important; color: var(--muted) !important; }
+.faq-sections { display: grid; gap: 30px; }
+.faq-section h2 { margin: 0 0 12px; color: var(--lime); font-family: Consolas, monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.faq-list { border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item summary { position: relative; padding: 17px 36px 17px 0; color: #f5f5f5; cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { position: absolute; top: 16px; right: 4px; color: var(--lime); content: "+"; font-size: 20px; font-weight: 400; }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.faq-item p { max-width: 620px; margin: -2px 0 17px !important; color: var(--muted) !important; font-size: 13px; line-height: 1.7; }
+.faq-actions { margin-top: 30px; }
+.public-announcement-banner { max-width: 1320px; margin: 0 auto; padding: 28px 42px; display: grid; grid-template-columns: minmax(150px, .35fr) minmax(0, 1fr); align-items: start; gap: 22px; border-bottom: 1px solid var(--line); }
+.public-announcement-banner-heading .eyebrow { margin-bottom: 8px; }
+.public-announcement-banner-heading h2 { font-size: 20px; }
+.public-announcement-list { display: grid; gap: 12px; }
+.public-announcement-banner .public-announcement-list { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.public-announcement { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-left: 3px solid var(--lime); background: var(--surface); }
+.announcement-promotion { border-left-color: #e6c269; }
+.announcement-closure { border-left-color: #ff9a91; }
+.public-announcement-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.announcement-type { color: var(--lime); font: 10px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.announcement-promotion .announcement-type { color: #e6c269; }
+.announcement-closure .announcement-type { color: #ff9a91; }
+.announcement-dates { color: var(--muted); font-size: 10px; text-align: right; }
+.public-announcement h3 { margin: 10px 0 7px; font-size: 16px; }
+.public-announcement p { margin: 0; color: #c3c4c7; font-size: 12px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.public-announcement-error { max-width: 1236px; margin: 18px auto; padding: 12px 16px; color: #ff9a91; font-size: 12px; }
+.public-announcements-page { width: min(100% - 48px, 1160px); margin: 0 auto; padding: 72px 0 88px; }
+.public-announcements-page > .eyebrow { margin-bottom: 15px; }
+.public-announcements-page > h1 { font-size: clamp(42px, 6vw, 68px); line-height: 1; }
+.public-announcements-page .plans-intro { margin-bottom: 34px; }
+.announcement-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.announcement-date-fields input { min-width: 0; color-scheme: dark; }
+.announcement-admin-type { margin: 5px 0 !important; color: var(--muted) !important; font-size: 11px; }
+.announcement-admin-message { margin: 10px 0 0 !important; color: #c3c4c7 !important; font-size: 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.status-archived { border-color: var(--line); color: var(--muted); }
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .admin-plans-shell .site-header { height: auto; min-height: 70px; padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
+  .admin-plans-shell .site-header .header-actions { flex: 1 1 100%; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
 
 @media (max-width: 760px) {
   .site-header { height: 70px; padding: 0 20px; }
   .wordmark { font-size: 12px; }
   .header-actions { gap: 1px; }
   .header-actions .button { padding: 0 9px; font-size: 11px; }
+  .admin-plans-shell .site-header { height: auto; min-height: 70px; padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
+  .admin-plans-shell .site-header .header-actions { flex: 1 1 100%; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .hero { min-height: auto; padding: 76px 22px 65px; grid-template-columns: 1fr; }
   .hero-copy { padding-bottom: 0; }
   .hero h1 { font-size: clamp(52px, 13vw, 76px); }
@@ -440,6 +521,10 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
   .purchase-card { padding: 30px 22px; }
   .purchase-plan-summary { align-items: flex-start; flex-direction: column; }
   .member-subscriptions { width: min(100% - 36px, 960px); padding: 55px 0; }
+  .receipt-content { width: min(100% - 36px, 760px); padding: 36px 0; }
+  .receipt-document { padding: 24px 19px; }
+  .receipt-heading { align-items: flex-start; }
+  .receipt-details > div { grid-template-columns: 1fr; gap: 5px; }
   .subscription-list-toolbar { align-items: flex-start; }
   .pagination-controls { gap: 8px; }
   .analytics-filters { align-items: stretch; }
@@ -450,6 +535,11 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
   .reports-tabs { margin-right: -6px; }
   .reports-tab { padding: 11px 10px; font-size: 11px; }
   .reports-statement-grid { grid-template-columns: 1fr; }
+  .public-announcement-banner { padding: 24px 22px; grid-template-columns: 1fr; gap: 14px; }
+  .public-announcement-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .announcement-dates { text-align: left; }
+  .public-announcements-page { width: min(100% - 36px, 1160px); padding: 55px 0 65px; }
+  .announcement-date-fields { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -460,8 +550,13 @@ h1, h2 { margin: 0; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 
 @page report { size: landscape; margin: 12mm; }
 
 @media print {
-  html, body, #root, .admin-plans-shell { min-height: 0 !important; background: #fff !important; color: #111 !important; }
+  html, body, #root, .admin-plans-shell, .receipt-page { min-height: 0 !important; background: #fff !important; color: #111 !important; }
   .site-header, .analytics-filters { display: none !important; }
+  .receipt-content { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .receipt-document { padding: 0 !important; border: 0 !important; background: #fff !important; color: #111 !important; }
+  .receipt-document h1, .receipt-details dd { color: #111 !important; }
+  .receipt-document p, .receipt-details dt { color: #444 !important; }
+  .receipt-actions { display: none !important; }
   .admin-plans-content.analytics-content { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   .analytics-content h1, .analytics-content h2, .analytics-content h3,
   .analytics-kpi > strong, .analytics-account-row > b, .analytics-expense-heading b { color: #111 !important; }
